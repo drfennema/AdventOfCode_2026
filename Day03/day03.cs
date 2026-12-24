@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices.Swift;
-
 Console.WriteLine("Advent Of Code 2026 - Day 3 - Foggy Forest");
 
 // Test maps with their expected answers:
