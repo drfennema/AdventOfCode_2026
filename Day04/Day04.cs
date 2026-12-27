@@ -1,5 +1,3 @@
-using System.Reflection.Metadata.Ecma335;
-
 Console.WriteLine("\n===========================================================================");
 Console.WriteLine("====             Advent Of Code 2026 - Day 4 - Perilous Pier           ====");
 Console.WriteLine("===========================================================================\n");
