@@ -140,6 +140,75 @@ Console.WriteLine($"Sum of values found: {sum}");
 // Correct answer is: 23691
 
 
+Console.WriteLine("\n===========================================================================");
+Console.WriteLine("====             The real puzzle - part 2                             =====");
+Console.WriteLine("===========================================================================\n");
+
+// 1 out 9 => 9
+// 2 out 9 => 72
+// 3 out 9 => 504
+// Total 585 permutations works for now, could explode in part 2 :-(
+// 4 out 9 => 3024
+// 5 out 9 => 15120
+// 6 out 9 => 60480
+// 7 out 9 => 181440
+// 8 out 9 => 362880
+// 9 out 9 => 362880
+// Total of 986409 should be do-able :-)
+// But paret 2 does not specify a max sequence length! so could be much bigger :-( 
+
+
+// Create a results HashSet 
+var ResultSet = new HashSet<string>();
+
+// And a work queue
+var WorkQueue = new Queue<string>();
+
+// Create the buttonMap (again)
+var ButtonMap  = input.Replace("] [", "],[").Split(',');
+
+// seed the work queue with the start value
+WorkQueue.Enqueue("0");
+
+// Now loop over the resultMap until every value is processed
+while(WorkQueue.TryDequeue(out var StartValue))
+{
+    // With value process every button, if it produces a new not seen value
+    // add it to both the result and the queue
+    for(var b = 0; b < ButtonMap.Length; b++)
+    {
+        var NewValue = PressButtonLimited(StartValue, ButtonMap[b]);
+        if (NewValue != StartValue)
+        {
+            if (ResultSet.Add(NewValue))
+            {
+                WorkQueue.Enqueue(NewValue);
+            }
+        }
+    }
+}
+
+
+Console.WriteLine($"Number of values found: {ResultSet.Count}");
+
+sum = 0;
+foreach(var val in ResultSet)
+{
+    sum += long.Parse(val);
+}
+Console.WriteLine($"Sum of values found: {sum}");
+// Correct answer is: 41317490
+
+
+
+
+// Max 4 digit wrapper for part 2
+static string PressButtonLimited(string value, string button)
+{
+    var newValue = PressButton(value, button);
+    if (newValue.Length > 4) { return value; } else { return newValue; }
+}
+
 
 static string PressButton(string value, string button)
     {
@@ -179,4 +248,3 @@ static string PressButton(string value, string button)
 
 
 record Test(int Startvalue, string Button, int ExpectedResult);
-
