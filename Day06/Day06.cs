@@ -49,11 +49,11 @@ var StartLight = CornerLights.First();
 FindCenter2(CornerLights.First(), Grid);
 // Answer 6
 
+
+
 Console.WriteLine("\n===========================================================================");
 Console.WriteLine("====             The real puzzle                                      =====");
 Console.WriteLine("===========================================================================\n");
-
-
 
 // Now do the actual puzzle input
 string baseDir = AppContext.GetData("EntryPointFileDirectoryPath") as string
@@ -77,6 +77,49 @@ FindCenter2(CornerLights.First(), Grid);
 
 
 
+Console.WriteLine("\n===========================================================================");
+Console.WriteLine("====             The real puzzle - Part 2                             =====");
+Console.WriteLine("===========================================================================\n");
+
+
+//=================================================
+//  The solution for part 1
+//=================================================
+
+static string FindCenter2(string StartLight, Dictionary<string, List<string>> Grid)
+{
+    // With the two connections find the light that both connect to
+    // This light is diagonaly one step further
+    // Repeat until in the middle sqrt(Lights)/2 steps
+
+    int StepsToCenter = (int)Math.Sqrt(Grid.Count) / 2;
+
+    var Neighbors    = Grid[StartLight];
+
+    for(var Steps = 0; Steps < StepsToCenter; Steps++)
+    {
+        var Neighbor1     = Neighbors[0];
+        var Neighbor2     = Neighbors[1];
+        var NextNeighbor1 = Grid[Neighbor1];
+        var NextNeighbor2 = Grid[Neighbor2];
+
+        var IntersectionLights = NextNeighbor1.Intersect(NextNeighbor2).Where(l => l != StartLight).ToList();
+        if (IntersectionLights is not [var next])
+            throw new InvalidOperationException($"Expected exactly 1 common neighbor of {Neighbor1} and {Neighbor2}, found {IntersectionLights.Count}");
+
+        StartLight = next;
+        Neighbors = Grid[StartLight].Except([Neighbor1, Neighbor2]).ToList();
+        Console.WriteLine($"Next diagonal Light is {StartLight}");
+    }
+
+    Console.WriteLine($"Center Light is {StartLight}");
+    return StartLight;
+}
+
+
+//=================================================
+//  Supporting functions
+//=================================================
 
 static Dictionary<string, List<string>> BuildGridMap(string[] Instructions)
 {
@@ -166,38 +209,6 @@ static HashSet<string> FindCorners(Dictionary<string, List<string>> Grid)
 
     }
     return CornerLights;
-}
-
-
-
-static string FindCenter2(string StartLight, Dictionary<string, List<string>> Grid)
-{
-    // With the two connections find the light that both connect to
-    // This light is diagonaly one step further
-    // Repeat until in the middle sqrt(Lights)/2 steps
-
-    int StepsToCenter = (int)Math.Sqrt(Grid.Count) / 2;
-
-    var Neighbors    = Grid[StartLight];
-
-    for(var Steps = 0; Steps < StepsToCenter; Steps++)
-    {
-        var Neighbor1     = Neighbors[0];
-        var Neighbor2     = Neighbors[1];
-        var NextNeighbor1 = Grid[Neighbor1];
-        var NextNeighbor2 = Grid[Neighbor2];
-
-        var IntersectionLights = NextNeighbor1.Intersect(NextNeighbor2).Where(l => l != StartLight).ToList();
-        if (IntersectionLights is not [var next])
-            throw new InvalidOperationException($"Expected exactly 1 common neighbor of {Neighbor1} and {Neighbor2}, found {IntersectionLights.Count}");
-
-        StartLight = next;
-        Neighbors = Grid[StartLight].Except([Neighbor1, Neighbor2]).ToList();
-        Console.WriteLine($"Next diagonal Light is {StartLight}");
-    }
-
-    Console.WriteLine($"Center Light is {StartLight}");
-    return StartLight;
 }
 
 
