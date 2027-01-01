@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 Console.WriteLine("\n===========================================================================");
 Console.WriteLine("====             Advent Of Code 2026 - Day 6 - Obscured Airfield       ====");
 Console.WriteLine("===========================================================================\n");
@@ -21,6 +23,7 @@ var Instructions =
 3-1
 8-3";
 
+/*
 var ResultGrid =
 @"4--9--2
 |  |  |
@@ -29,6 +32,15 @@ var ResultGrid =
 3--8--7";
 
 var Answer = "6";
+*/
+
+Dictionary<string, CoordinateMap> ExampleWatchList = new()
+{
+    ["1"] = new(11, 20, null, null),
+    ["2"] = new(10, 22, null, null),
+    ["3"] = new(12, 20, null, null),
+    ["7"] = new(null, null, null, null)
+};
 
 
 var Grid = BuildGridMap(Instructions.Split(Environment.NewLine));
@@ -50,10 +62,32 @@ FindCenter2(CornerLights.First(), Grid);
 // Answer 6
 
 
+var GridLayout = LayoutGrid("4", Grid, ExampleWatchList);
+Console.WriteLine($"GridLayout[{GridLayout.GetLength(0)}, {GridLayout.GetLength(1)}]");
+
+GetPosition("7", ExampleWatchList);
+
+foreach(var Light in ExampleWatchList)
+{
+    Console.WriteLine($"Light: {Light.Key}: RealX: {Light.Value.RealX}, RealY: {Light.Value.RealY}, GridRow: {Light.Value.GridRow}, GridColumn: {Light.Value.GridColumn}");
+}
+
+
 
 Console.WriteLine("\n===========================================================================");
 Console.WriteLine("====             The real puzzle                                      =====");
 Console.WriteLine("===========================================================================\n");
+
+
+// For part 2 Place these Lights are at the given position
+//   (LightId, RealX, RealY, GridRow, GridColumn)
+Dictionary<string, CoordinateMap> WatchList = new()
+{
+    ["1"]    = new(47, 30, null, null),
+    ["2"]    = new(29, 59, null, null),
+    ["3"]    = new(56, 35, null, null),
+    ["2026"] = new(null, null, null, null)
+};
 
 // Now do the actual puzzle input
 string baseDir = AppContext.GetData("EntryPointFileDirectoryPath") as string
@@ -75,7 +109,17 @@ StartLight = CornerLights.First();
 FindCenter2(CornerLights.First(), Grid);
 // Correct answer is: 1196
 
+GridLayout = LayoutGrid(CornerLights.First(), Grid, WatchList);
+GetPosition("2026", WatchList);
 
+foreach(var Light in WatchList)
+{
+    Console.WriteLine($"Light: {Light.Key}: RealX: {Light.Value.RealX}, RealY: {Light.Value.RealY}, GridRow: {Light.Value.GridRow}, GridColumn: {Light.Value.GridColumn}");
+}
+
+
+// Correct answer:
+// Light: 2026: RealX: 46, RealY: 40, GridRow: 14, GridColumn: 14
 
 Console.WriteLine("\n===========================================================================");
 Console.WriteLine("====             The real puzzle - Part 2                             =====");
@@ -115,6 +159,190 @@ static string FindCenter2(string StartLight, Dictionary<string, List<string>> Gr
     Console.WriteLine($"Center Light is {StartLight}");
     return StartLight;
 }
+
+
+
+//=================================================
+//  The solution for part 2
+//=================================================
+
+static string[,] LayoutGrid(string StartLight, Dictionary<string, List<string>> Grid, Dictionary<string, CoordinateMap> WatchList)
+{
+    int GridSize = (int)Math.Sqrt(Grid.Count);
+    var GridLayout = new string[GridSize, GridSize];
+
+    var FirstNeighbors = Grid[StartLight];
+    GridLayout[0, 0] = StartLight;
+    GridLayout[0, 1] = FirstNeighbors[0];
+    GridLayout[1, 0] = FirstNeighbors[1];
+
+    // Check the watchlist
+    if (WatchList.TryGetValue(GridLayout[0, 0], out var CoordinateSet))
+    {
+        CoordinateSet.GridRow = 0;
+        CoordinateSet.GridColumn = 0;
+    }
+
+    // Check the watchlist
+    if (WatchList.TryGetValue(GridLayout[0, 1], out CoordinateSet))
+    {
+        CoordinateSet.GridRow    = 0;
+        CoordinateSet.GridColumn = 1;
+    }
+
+    // Check the watchlist
+    if (WatchList.TryGetValue(GridLayout[1, 0], out CoordinateSet))
+    {
+        CoordinateSet.GridRow    = 1;
+        CoordinateSet.GridColumn = 0;
+    }
+
+    // Fill the top edge
+    for(int Column = 2; Column < GridSize; Column++)
+    {
+        // Get the Neighbors of the StartLight except the Previous Light
+        var ThisLight  = GridLayout[0, Column - 1];
+        var PrevLight  = GridLayout[0, Column - 2];
+        var Neighbors  = Grid[ThisLight].Except([PrevLight]).ToList();
+
+        // There should be exactly 2 neighbors
+        if (Neighbors.Count != 2)
+            throw new InvalidOperationException($"Expected exactly 2 neighbor of {ThisLight} except {PrevLight} self, found {Neighbors.Count}");
+
+        // Choose the neighbor with the lowest neighbor count (or the first if same)
+        var choice = Grid[Neighbors[0]].Count <= Grid[Neighbors[1]].Count ? 0 : 1;
+
+        var NextEdgeLight = Neighbors[choice];
+        GridLayout[0, Column] = NextEdgeLight;
+
+        // Check the watchlist
+        if (WatchList.TryGetValue(NextEdgeLight, out var coordinates))
+        {
+            coordinates.GridRow    = 0;
+            coordinates.GridColumn = Column;
+        }
+
+        if (Grid[NextEdgeLight].Count == 2)
+        {
+            // We reached the other corner
+            break;
+        }
+
+        if (Grid[NextEdgeLight].Count != 3)
+            throw new InvalidOperationException($"No neighbor of {NextEdgeLight} is an Edge Light");
+    }
+
+    // Fill the left Edge
+    for(int Row = 2; Row < GridSize; Row++)
+    {
+        // Get the Neighbors of the StartLight except the Previous Light
+        var ThisLight  = GridLayout[Row - 1, 0];
+        var PrevLight  = GridLayout[Row - 2, 0];
+        var Neighbors  = Grid[ThisLight].Except([PrevLight]).ToList();
+
+        // There should be exactly 2 neighbors
+        if (Neighbors.Count != 2)
+            throw new InvalidOperationException($"Expected exactly 2 neighbor of {ThisLight} except {PrevLight} self, found {Neighbors.Count}");
+
+        // Choose the neighbor with the lowest neighbor count (or the first if same)
+        var choice = Grid[Neighbors[0]].Count <= Grid[Neighbors[1]].Count ? 0 : 1;
+
+        var NextEdgeLight = Neighbors[choice];
+        GridLayout[Row, 0] = NextEdgeLight;
+
+        // Check the watchlist
+        if (WatchList.TryGetValue(NextEdgeLight, out var coordinates))
+        {
+            coordinates.GridRow    = Row;
+            coordinates.GridColumn = 0;
+        }
+
+        if (Grid[NextEdgeLight].Count == 2)
+        {
+            // We reached the other corner
+            break;
+        }
+
+        if (Grid[NextEdgeLight].Count != 3)
+            throw new InvalidOperationException($"No neighbor of {NextEdgeLight} is an Edge Light");
+    }
+
+    // Fill the rest of the Grid
+    for(int Row = 1; Row < GridSize; Row++)
+    {
+        for(int Column = 1; Column < GridSize; Column++)
+        {
+            // Get the Neighbors of the StartLight except the Previous Light
+            var LeftLight  = GridLayout[Row, Column - 1];
+            var AboveLight = GridLayout[Row - 1, Column];
+            var Intersect  = Grid[LeftLight].Intersect(Grid[AboveLight]).Except([GridLayout[Row - 1, Column - 1]]).ToList();
+
+            // There should be exactly 2 neighbors
+            if (Intersect is not [var next])
+                throw new InvalidOperationException($"Expected exactly 1 common neighbor of {LeftLight} and {AboveLight}, found {Intersect.Count}");
+
+            GridLayout[Row, Column] = next;
+
+            // Check the watchlist
+            if (WatchList.TryGetValue(next, out var coordinates))
+            {
+                coordinates.GridRow    = Row;
+                coordinates.GridColumn = Column;
+            }
+        }
+    }
+
+    return GridLayout;
+}
+
+
+
+static void GetPosition(string Light, Dictionary<string, CoordinateMap> WatchList)
+{
+    // The grid has been layed out so RealX and RealY distances correspond to GridRow and GridColumn distances
+    // Step 1 is to establish the relation between X,Y and Row, Column
+    if (!WatchList.TryGetValue("1", out var Coordinates0) ||
+        !WatchList.TryGetValue("2", out var Coordinates1)
+    )
+    {
+        throw new InvalidOperationException($"Expected both LightId's '1' and '2' to be present in the watchList");
+    }
+
+    int DeltaX       = Coordinates0.RealX.Value      - Coordinates1.RealX.Value;
+    int DeltaY       = Coordinates0.RealY.Value      - Coordinates1.RealY.Value;
+    int DeltaRow     = Coordinates0.GridRow.Value    - Coordinates1.GridRow.Value;
+    int DeltaColumn  = Coordinates0.GridColumn.Value - Coordinates1.GridColumn.Value;
+
+    // Are the axis alligned?
+    bool RowIsX = Math.Abs(DeltaX) == Math.Abs(DeltaRow);
+
+    // Now calculate the real position of the given LightId
+    if (!WatchList.TryGetValue(Light, out var TargetCoordinates))
+    {
+        throw new InvalidOperationException($"Expected both LightId '{Light}' to be present in the watchList");
+    }
+
+    // Recalculate the Grid distances
+    int TargetDeltaRow    = Coordinates0.GridRow.Value    - TargetCoordinates.GridRow.Value;
+    int TargetDeltaColumn = Coordinates0.GridColumn.Value - TargetCoordinates.GridColumn.Value;
+    
+    if (RowIsX)
+    {
+        // Any of the axis flipped?
+        int FlipX = (DeltaX + DeltaRow)    == 0 ? -1 : 1;
+        int FlipY = (DeltaY + DeltaColumn) == 0 ? -1 : 1;
+        TargetCoordinates.RealX = Coordinates0.RealX - (TargetDeltaRow    * FlipX);
+        TargetCoordinates.RealY = Coordinates0.RealY - (TargetDeltaColumn * FlipY);
+    }
+    else
+    {
+        int FlipX = (DeltaX + DeltaColumn) == 0 ? -1 : 1;
+        int FlipY = (DeltaY + DeltaRow)    == 0 ? -1 : 1;
+        TargetCoordinates.RealX = Coordinates0.RealX - (TargetDeltaColumn * FlipX);
+        TargetCoordinates.RealY = Coordinates0.RealY - (TargetDeltaRow    * FlipY);
+    }
+}
+
 
 
 //=================================================
@@ -270,4 +498,13 @@ static bool TryMoveDiagonal(string StartLight, List<string> Edge1Lights, List<st
 
     DiagonalLight = string.Empty;
     return false;
+}
+
+
+record CoordinateMap(int? RealX, int? RealY, int? GridRow, int? GridColumn)
+{
+    public int? RealX { get; set; } = RealX;
+    public int? RealY { get; set; } = RealY;
+    public int? GridRow { get; set; } = GridRow;
+    public int? GridColumn { get; set; } = GridColumn;
 }
